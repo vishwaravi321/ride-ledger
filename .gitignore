@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+.firebase/
+*.log
+.env*
+# Personal data never goes in this public repo
+*.csv
+*.json.bak
+exports/
+data/

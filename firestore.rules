@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Each signed-in user can read and write only their own documents under /users/{uid}.
+// Nothing outside /users is reachable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validVehicle(d) {
+      return d.keys().hasOnly(['name', 'tankCapacity', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.tankCapacity is number && d.tankCapacity > 0 && d.tankCapacity <= 100;
+    }
+
+    function validFuel(d) {
+      return d.keys().hasOnly(['vehicleId', 'date', 'odometer', 'litres', 'amount', 'fullTank',
+          'missedPrevious', 'station', 'fuelType', 'notes', 'createdAt', 'updatedAt'])
+        && d.vehicleId is string
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.odometer is number && d.odometer >= 0
+        && d.litres is number && d.litres > 0 && d.litres <= 100
+        && d.amount is number && d.amount >= 0
+        && d.fullTank is bool && d.missedPrevious is bool
+        && d.station is string && d.station.size() <= 80
+        && d.fuelType is string && d.fuelType.size() <= 40
+        && d.notes is string && d.notes.size() <= 500;
+    }
+
+    match /users/{uid}/vehicles/{vehicleId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validVehicle(request.resource.data);
+    }
+
+    match /users/{uid}/fuel_entries/{entryId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validFuel(request.resource.data);
+    }
+  }
+}
