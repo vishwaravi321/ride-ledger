@@ -159,3 +159,29 @@ h4 { font-size: 0.85rem; margin: 0.2rem 0 0.4rem; color: var(--muted); font-weig
 .parts-table th:nth-child(2) { text-align: left; padding-left: 0.8rem; }
 .actions.wrap { flex-wrap: wrap; }
 .tabs button { padding: 0.9rem 0.4rem; }
+
+.count { display: inline-block; min-width: 1.2rem; margin-left: 0.35rem; padding: 0 0.3rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.7rem; line-height: 1.2rem; }
+.tabs button { position: relative; }
+.dot { position: absolute; top: 0.7rem; margin-left: 0.2rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--danger); }
+.care-alert {
+  display: block; width: 100%; text-align: left; margin: 1rem 0 0; font-size: 0.9rem;
+  background: var(--warn-bg); color: var(--warn-text); border: 0; border-radius: 10px; padding: 0.7rem 0.9rem;
+}
+.care { list-style: none; padding: 0; margin: 1rem 0 0; }
+.care li { display: flex; align-items: center; gap: 0.6rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.8rem; margin-bottom: 0.5rem; }
+.care-main { flex: 1; min-width: 0; cursor: pointer; }
+.care-name { font-weight: 600; }
+.care-status { font-size: 0.85rem; margin-top: 0.15rem; }
+.care-last { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+.bar { height: 5px; background: var(--line); border-radius: 3px; margin-top: 0.35rem; overflow: hidden; }
+.bar span { display: block; height: 100%; background: #3a9d5d; border-radius: 3px; }
+.st-soon .bar span { background: #d59a1f; }
+.st-due .bar span { background: var(--danger); }
+.st-due .care-status { color: var(--danger); font-weight: 600; }
+.st-soon .care-status { color: var(--warn-text); }
+.st-new .care-status { color: var(--muted); font-size: 0.8rem; }
+.st-due { border-color: var(--danger) !important; }
+.done-btn { flex: none; padding: 0.5rem 0.8rem; font-weight: 600; color: var(--accent); }
+.suggest { margin-top: 1rem; }
+.suggest .check { margin-bottom: 0.55rem; }
+.history-list { padding-left: 1.1rem; margin: 0 0 0.8rem; font-size: 0.88rem; }

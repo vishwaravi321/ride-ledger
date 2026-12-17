@@ -8,6 +8,7 @@ import { collection, doc, onSnapshot, query, setDoc, updateDoc, deleteDoc, where
 import { auth, db } from './firebase.js'
 import { computeSegments, summarize, monthly, byStation, kmplByEntry, sortEntries } from './fuel.js'
 import { partHistory, serviceSummary, runningCost, currentOdometer, sortServices } from './service.js'
+import { careList, markDone } from './care.js'
 
 export const DEFAULT_VEHICLE = { name: 'Bullet 350', tankCapacity: 13 }
 const ACTIVE_KEY = 'ride-ledger.activeVehicle'
@@ -22,6 +23,8 @@ export const state = reactive({
   entriesLoaded: false,
   services: [],
   servicesLoaded: false,
+  tasks: [],
+  tasksLoaded: false,
   pendingWrites: false,
   online: navigator.onLine,
   error: '',
@@ -40,7 +43,12 @@ export const summary = computed(() => summarize(state.entries, segments.value))
 export const months = computed(() => monthly(state.entries))
 export const stations = computed(() => byStation(segments.value))
 export const sortedServices = computed(() => sortServices(state.services))
-export const odometerNow = computed(() => currentOdometer(state.entries, state.services))
+// Latest reading from anything that records one: fills, services and care-task Dones.
+export const odometerNow = computed(() =>
+  currentOdometer(state.entries, state.services, state.tasks.map((t) => ({ odometer: t.lastOdometer ?? NaN }))),
+)
+export const care = computed(() => careList(state.tasks, odometerNow.value))
+export const careDue = computed(() => care.value.filter((t) => t.status.state === 'due'))
 export const parts = computed(() => partHistory(state.services, odometerNow.value))
 export const serviceStats = computed(() => serviceSummary(state.services))
 export const running = computed(() => runningCost(state.entries, state.services, summary.value.costPerKm))
@@ -48,6 +56,7 @@ export const running = computed(() => runningCost(state.entries, state.services,
 let unsubVehicles = null
 let unsubEntries = null
 let unsubServices = null
+let unsubTasks = null
 let watchedVehicleId = null
 
 const userCol = (name) => collection(db, 'users', state.user.uid, name)
@@ -66,10 +75,12 @@ onAuthStateChanged(auth, (user) => {
   unsubVehicles?.()
   unsubEntries?.()
   unsubServices?.()
+  unsubTasks?.()
   state.vehicles = []
   state.entries = []
   state.services = []
-  state.vehiclesLoaded = state.entriesLoaded = state.servicesLoaded = false
+  state.tasks = []
+  state.vehiclesLoaded = state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = false
   watchedVehicleId = null
   if (user) watchVehicles()
 })
@@ -95,19 +106,33 @@ function watchVehicles() {
 
 let pendingFills = false
 let pendingServices = false
+let pendingTasks = false
+const syncPending = () => (state.pendingWrites = pendingFills || pendingServices || pendingTasks)
 
 function watchEntries(vehicleId) {
   unsubEntries?.()
   unsubServices?.()
+  unsubTasks?.()
   watchedVehicleId = vehicleId
-  state.entriesLoaded = state.servicesLoaded = false
+  state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = false
+  unsubTasks = onSnapshot(
+    query(userCol('care_tasks'), where('vehicleId', '==', vehicleId)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      state.tasks = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      pendingTasks = snap.metadata.hasPendingWrites
+      syncPending()
+      state.tasksLoaded = true
+    },
+    reportError,
+  )
   unsubServices = onSnapshot(
     query(userCol('services'), where('vehicleId', '==', vehicleId)),
     { includeMetadataChanges: true },
     (snap) => {
       state.services = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       pendingServices = snap.metadata.hasPendingWrites
-      state.pendingWrites = pendingFills || pendingServices
+      syncPending()
       state.servicesLoaded = true
     },
     reportError,
@@ -118,7 +143,7 @@ function watchEntries(vehicleId) {
     (snap) => {
       state.entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       pendingFills = snap.metadata.hasPendingWrites
-      state.pendingWrites = pendingFills || pendingServices
+      syncPending()
       state.entriesLoaded = true
     },
     reportError,
@@ -214,4 +239,43 @@ export function saveService(svc) {
 
 export function deleteService(id) {
   deleteDoc(doc(userCol('services'), id)).catch(reportError)
+}
+
+function cleanTask(t) {
+  return {
+    vehicleId: t.vehicleId ?? vehicle.value.id,
+    name: String(t.name ?? '').trim().slice(0, 60),
+    everyKm: Math.max(0, Math.round(Number(t.everyKm) || 0)),
+    everyDays: Math.max(0, Math.round(Number(t.everyDays) || 0)),
+    lastDate: t.lastDate ?? '',
+    lastOdometer: Number.isFinite(t.lastOdometer) ? t.lastOdometer : null,
+    history: (t.history ?? []).slice(-20),
+    notes: String(t.notes ?? '').trim().slice(0, 300),
+  }
+}
+
+export function saveTask(t) {
+  const now = Date.now()
+  if (t.id) {
+    updateDoc(doc(userCol('care_tasks'), t.id), { ...cleanTask(t), updatedAt: now }).catch(reportError)
+    return t.id
+  }
+  const ref = doc(userCol('care_tasks'))
+  setDoc(ref, { ...cleanTask(t), createdAt: now, updatedAt: now }).catch(reportError)
+  return ref.id
+}
+
+export function addTasks(list) {
+  const batch = writeBatch(db)
+  const now = Date.now()
+  for (const t of list) batch.set(doc(userCol('care_tasks')), { ...cleanTask(t), createdAt: now, updatedAt: now })
+  batch.commit().catch(reportError)
+}
+
+export function completeTask(task, done) {
+  saveTask(markDone(task, done))
+}
+
+export function deleteTask(id) {
+  deleteDoc(doc(userCol('care_tasks'), id)).catch(reportError)
 }

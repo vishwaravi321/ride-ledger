@@ -1,10 +1,10 @@
 <script setup>
 import { computed } from 'vue'
-import { state, sortedEntries, kmplMap, summary } from '../lib/store.js'
+import { state, sortedEntries, kmplMap, summary, careDue } from '../lib/store.js'
 import { pricePerLitre } from '../lib/fuel.js'
 import { inr, num, shortDate } from '../lib/format.js'
 
-const emit = defineEmits(['edit'])
+const emit = defineEmits(['edit', 'care'])
 const newestFirst = computed(() => [...sortedEntries.value].reverse())
 </script>
 
@@ -24,6 +24,11 @@ const newestFirst = computed(() => [...sortedEntries.value].reverse())
         <strong>{{ inr(summary.monthSpend) }}</strong>
       </div>
     </div>
+
+    <button v-if="careDue.length" type="button" class="care-alert" @click="emit('care')">
+      <b>{{ careDue.length }} care task{{ careDue.length > 1 ? 's' : '' }} due:</b>
+      {{ careDue.map((t) => t.name).join(', ') }} <span aria-hidden="true">›</span>
+    </button>
 
     <p v-if="summary.drop" class="alert">
       Mileage dropped {{ summary.drop.percent }}%: {{ summary.drop.last }} km/L against your

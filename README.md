@@ -25,6 +25,18 @@ offline-first, on the Firebase free (Spark) plan.
   on record); monthly fuel and service spend; repair share of service spend.
 - Service CSV export (one row per visit, parts in one cell); JSON export holds fills and services.
 
+## Phase 2b: personal care reminders
+
+- The rider's own routine checks between service-centre visits (chain clean & lube, tyre pressure, oil
+  level, brakes, lights, battery, cables, washing), separate from the service log.
+- Each task has an interval in km and/or days; whichever comes first makes it due. It shows as soon at 85%
+  of the interval. A task starts counting from its first Done.
+- Done records the date and odometer (optional for day-only tasks) and keeps the last 20 in the task.
+  A Done with a higher odometer also updates the current reading.
+- Suggested tasks on first use; all names and intervals are editable. Due tasks show on the Fills tab and
+  as a dot on the Service tab. Reminders appear when the app is opened; there are no push notifications,
+  which would need a paid server on Firebase.
+
 ## Stack
 
 | Part | Choice |
@@ -34,7 +46,8 @@ offline-first, on the Firebase free (Spark) plan.
 | Sign-in | Firebase Auth, Google |
 | Hosting | Firebase Hosting (`dist/`) |
 
-Data lives at `users/{uid}/vehicles/{id}`, `users/{uid}/fuel_entries/{id}` and `users/{uid}/services/{id}`
+Data lives at `users/{uid}/vehicles/{id}`, `users/{uid}/fuel_entries/{id}`, `users/{uid}/services/{id}` and
+`users/{uid}/care_tasks/{id}`
 (each record carries `vehicleId`). `firestore.rules` lets a signed-in user read and write only their own documents, and
 checks field types.
 

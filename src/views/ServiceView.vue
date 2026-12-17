@@ -1,10 +1,21 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { state, sortedServices, parts, serviceStats, odometerNow } from '../lib/store.js'
+import { state, sortedServices, parts, serviceStats, odometerNow, careDue } from '../lib/store.js'
 import { inr, num, shortDate } from '../lib/format.js'
+import CareList from '../components/CareList.vue'
+import TaskForm from '../components/TaskForm.vue'
+import DoneForm from '../components/DoneForm.vue'
 
+const props = defineProps({ initialView: { type: String, default: 'care' } })
 const emit = defineEmits(['edit'])
-const view = ref('history')
+const view = ref(props.initialView)
+const editingTask = ref(null)
+const doneTask = ref(null)
+
+function fab() {
+  if (view.value === 'care') editingTask.value = {}
+  else emit('edit', {})
+}
 const newestFirst = computed(() => [...sortedServices.value].reverse())
 const sinceService = computed(() => {
   const s = serviceStats.value.lastService
@@ -30,12 +41,16 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
       </div>
     </div>
 
-    <div v-if="state.services.length" class="segmented view-switch">
-      <button type="button" :class="{ on: view === 'history' }" @click="view = 'history'">History</button>
+    <div class="segmented view-switch">
+      <button type="button" :class="{ on: view === 'care' }" @click="view = 'care'">
+        My care<span v-if="careDue.length" class="count">{{ careDue.length }}</span></button>
+      <button type="button" :class="{ on: view === 'history' }" @click="view = 'history'">Service log</button>
       <button type="button" :class="{ on: view === 'parts' }" @click="view = 'parts'">Parts</button>
     </div>
 
-    <p v-if="!state.servicesLoaded" class="empty">Loading…</p>
+    <CareList v-if="view === 'care'" @done="(t) => (doneTask = t)" @edit="(t) => (editingTask = t)" />
+
+    <p v-else-if="!state.servicesLoaded" class="empty">Loading…</p>
     <div v-else-if="!state.services.length" class="empty">
       <p>No services logged yet.</p>
       <p>Tap <b>+</b> after a service or repair: the odometer, what was replaced or checked, and what you paid.</p>
@@ -60,7 +75,7 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
       </li>
     </ul>
 
-    <template v-else>
+    <template v-else-if="view === 'parts'">
       <table class="table parts-table">
         <thead><tr><th>Part / job</th><th>Last done</th><th>km since</th></tr></thead>
         <tbody>
@@ -78,5 +93,9 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
       </table>
       <p class="note">"km since" counts from the last replacement, or from the last check if it was never replaced.</p>
     </template>
+
+    <button v-if="view !== 'care' || state.tasks.length" class="fab" :aria-label="view === 'care' ? 'Add care task' : 'Log service'" @click="fab">+</button>
+    <TaskForm v-if="editingTask" :task="editingTask.id ? editingTask : null" @close="editingTask = null" />
+    <DoneForm v-if="doneTask" :task="doneTask" @close="doneTask = null" />
   </section>
 </template>
