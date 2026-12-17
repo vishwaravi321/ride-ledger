@@ -88,27 +88,32 @@ export function serviceSummary(services, today = new Date()) {
 // (₹6,000 over 11 km), so service and all-in per km stay empty until there is enough.
 export const MIN_SERVICE_KM = 1000
 
-export function runningCost(entries, services, fuelPerKm = null) {
+// others: running expenses besides fuel and service (supplies, insurance, PUC...), per km over the same distance.
+export function runningCost(entries, services, fuelPerKm = null, others = []) {
   const span = (list) => {
     const r = list.map((x) => x.odometer).filter((n) => Number.isFinite(n))
     return r.length > 1 ? Math.max(...r) - Math.min(...r) : 0
   }
-  const distance = span([...entries, ...services])
+  const distance = span([...entries, ...services, ...others])
   const fuel = entries.reduce((t, e) => t + e.amount, 0)
   const service = services.reduce((t, s) => t + s.total, 0)
+  const other = others.reduce((t, x) => t + x.amount, 0)
   const fuelSpan = span(entries)
   const fuelKm = fuelPerKm ?? (fuelSpan ? fuel / fuelSpan : null)
   const enough = distance >= MIN_SERVICE_KM
   const serviceKm = !services.length ? 0 : enough ? service / distance : null
+  const otherKm = !others.length ? 0 : enough ? other / distance : null
   return {
     fuel: round(fuel),
     service: round(service),
-    total: round(fuel + service),
+    other: round(other),
+    total: round(fuel + service + other),
     distance,
-    kmToGo: services.length && !enough ? MIN_SERVICE_KM - distance : 0,
+    kmToGo: (services.length || others.length) && !enough ? MIN_SERVICE_KM - distance : 0,
     fuelPerKm: fuelKm === null ? null : round(fuelKm),
     servicePerKm: serviceKm === null ? null : round(serviceKm),
-    perKm: fuelKm === null || serviceKm === null ? null : round(fuelKm + serviceKm),
+    otherPerKm: otherKm === null ? null : round(otherKm),
+    perKm: fuelKm === null || serviceKm === null || otherKm === null ? null : round(fuelKm + serviceKm + otherKm),
   }
 }
 

@@ -1,11 +1,13 @@
 rules_version = '2';
 
-// Each signed-in user can read and write only their own documents under /users/{uid}.
-// Nothing outside /users is reachable.
+// Only allow-listed accounts get in: /allowlist/{uid} is written from the Firebase console or
+// the admin API and is never readable or writable from the app. Each allowed user reads and writes
+// only their own documents under /users/{uid}. Nothing else is reachable.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/allowlist/$(request.auth.uid));
     }
 
     function validVehicle(d) {
@@ -54,6 +56,26 @@ service cloud.firestore {
         && (d.lastOdometer == null || (d.lastOdometer is number && d.lastOdometer >= 0))
         && d.history is list && d.history.size() <= 20
         && d.notes is string && d.notes.size() <= 300;
+    }
+
+    function validExpense(d) {
+      return d.keys().hasOnly(['vehicleId', 'date', 'odometer', 'category', 'description', 'amount', 'vendor',
+          'notes', 'taskId', 'createdAt', 'updatedAt'])
+        && d.vehicleId is string
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (d.odometer == null || (d.odometer is number && d.odometer >= 0))
+        && d.category in ['Supplies', 'Insurance', 'Tax & documents', 'Tyres & parts', 'Wash & parking', 'Fines',
+          'Accessories', 'Riding gear', 'Purchase', 'Other']
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 80
+        && d.amount is number && d.amount >= 0 && d.amount <= 10000000
+        && d.vendor is string && d.vendor.size() <= 80
+        && d.notes is string && d.notes.size() <= 500
+        && d.taskId is string && d.taskId.size() <= 40;
+    }
+
+    match /users/{uid}/expenses/{expenseId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validExpense(request.resource.data);
     }
 
     match /users/{uid}/vehicles/{vehicleId} {

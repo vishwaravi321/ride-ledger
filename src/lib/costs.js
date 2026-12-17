@@ -2,8 +2,10 @@
 // expense lines plus the summaries built from them. Pure functions, unit tested.
 
 import { sortServices } from './service.js'
+import { EXPENSE_KEYS, categoryGroup } from './expenses.js'
 
-export const COST_CATEGORIES = ['Fuel', 'Parts', 'Consumables', 'Labour', 'Other']
+// Service lines split into parts, consumables and labour; other expenses keep their own category.
+export const COST_CATEGORIES = ['Fuel', 'Parts', 'Consumables', 'Labour', ...EXPENSE_KEYS.filter((k) => k !== 'Other' && k !== 'Purchase'), 'Other']
 
 // Lubes, cleaners, top-ups and polish: used up during a service rather than fitted.
 const CONSUMABLE = /lube|clean|grease|sealant|dresser|polish|cleanser|shiner|wash|top.?up/i
@@ -20,17 +22,18 @@ export function itemCategory(item) {
 
 // One line per rupee spent. Service lines add up to each visit's total: a total typed in by hand
 // that differs from parts + labour leaves an "Other" line with the difference.
-export function expenseLines(entries, services) {
+// group: fuel | service | running (other running costs) | extras (accessories, gear) | purchase
+export function expenseLines(entries, services, expenses = []) {
   const lines = []
   for (const e of entries) {
     lines.push({
-      date: e.date, odometer: e.odometer, source: 'Fuel', category: 'Fuel',
+      date: e.date, odometer: e.odometer, source: 'Fuel', category: 'Fuel', group: 'fuel',
       description: `${round(e.litres)} L${e.station ? ' at ' + e.station : ''}${e.fullTank ? '' : ' (partial)'}`,
       amount: round(e.amount),
     })
   }
   for (const s of services) {
-    const base = { date: s.date, odometer: s.odometer, source: 'Service', visit: s.category, workshop: s.workshop || '' }
+    const base = { date: s.date, odometer: s.odometer, source: 'Service', group: 'service', visit: s.category, workshop: s.workshop || '' }
     let sum = 0
     for (const i of s.items ?? []) {
       const cost = Number(i.cost) || 0
@@ -45,7 +48,14 @@ export function expenseLines(entries, services) {
     const rest = round(s.total - sum)
     if (Math.abs(rest) >= 0.01) lines.push({ ...base, category: 'Other', description: 'Not itemised', amount: rest })
   }
-  return lines.sort((a, b) => a.date.localeCompare(b.date) || a.odometer - b.odometer || b.amount - a.amount)
+  for (const x of expenses) {
+    lines.push({
+      date: x.date, odometer: Number.isFinite(x.odometer) ? x.odometer : null, source: 'Expense',
+      category: x.category, group: categoryGroup(x.category),
+      description: x.description, amount: round(x.amount), workshop: x.vendor || '',
+    })
+  }
+  return lines.sort((a, b) => a.date.localeCompare(b.date) || (a.odometer ?? 0) - (b.odometer ?? 0) || b.amount - a.amount)
 }
 
 function monthsBetween(fromIso, toIso) {
@@ -65,15 +75,27 @@ function monthList(fromIso, toIso) {
   return out
 }
 
-// fuelStats: { avgKmpl, avgPricePerLitre } from the fuel summary, for the estimate.
-export function costReport(entries, services, fuelStats = {}) {
-  const lines = expenseLines(entries, services)
-  const total = round(lines.reduce((t, l) => t + l.amount, 0))
-  const byCategory = Object.fromEntries(COST_CATEGORIES.map((c) => [c, 0]))
-  for (const l of lines) byCategory[l.category] += l.amount
-  for (const c of COST_CATEGORIES) byCategory[c] = round(byCategory[c])
+const bucket = (l) => (l.group === 'fuel' ? 'fuel' : l.group === 'service' ? 'service' : 'other')
 
-  const readings = [...entries, ...services].map((r) => r.odometer).filter(Number.isFinite)
+// fuelStats: { avgKmpl, avgPricePerLitre } from the fuel summary, for the estimate.
+// Totals leave out the purchase price: it is shown on its own, in the cost of ownership.
+export function costReport(entries, services, fuelStats = {}, expenses = []) {
+  const all = expenseLines(entries, services, expenses)
+  const lines = all.filter((l) => l.group !== 'purchase')
+  const purchase = round(all.filter((l) => l.group === 'purchase').reduce((t, l) => t + l.amount, 0))
+  const sumOf = (pred) => round(lines.filter(pred).reduce((t, l) => t + l.amount, 0))
+  const total = sumOf(() => true)
+  const fuel = sumOf((l) => l.group === 'fuel')
+  const service = sumOf((l) => l.group === 'service')
+  const runningOther = sumOf((l) => l.group === 'running')
+  const extras = sumOf((l) => l.group === 'extras')
+  const running = round(fuel + service + runningOther)
+
+  const byCategory = Object.fromEntries(COST_CATEGORIES.map((c) => [c, 0]))
+  for (const l of lines) byCategory[l.category] = (byCategory[l.category] ?? 0) + l.amount
+  for (const c in byCategory) byCategory[c] = round(byCategory[c])
+
+  const readings = [...entries, ...services, ...expenses].map((r) => r.odometer).filter(Number.isFinite)
   const firstDate = lines[0]?.date ?? null
   const lastDate = lines.at(-1)?.date ?? null
   const minOdo = readings.length ? Math.min(...readings) : null
@@ -84,8 +106,8 @@ export function costReport(entries, services, fuelStats = {}) {
   const years = new Map()
   for (const l of lines) {
     const y = l.date.slice(0, 4)
-    const row = years.get(y) ?? { year: y, fuel: 0, service: 0, total: 0 }
-    row[l.source === 'Fuel' ? 'fuel' : 'service'] += l.amount
+    const row = years.get(y) ?? { year: y, fuel: 0, service: 0, other: 0, total: 0 }
+    row[bucket(l)] += l.amount
     row.total += l.amount
     years.set(y, row)
   }
@@ -94,29 +116,31 @@ export function costReport(entries, services, fuelStats = {}) {
   const monthMap = new Map()
   for (const l of lines) {
     const m = l.date.slice(0, 7)
-    const row = monthMap.get(m) ?? { fuel: 0, service: 0 }
-    row[l.source === 'Fuel' ? 'fuel' : 'service'] += l.amount
+    const row = monthMap.get(m) ?? { fuel: 0, service: 0, other: 0 }
+    row[bucket(l)] += l.amount
     monthMap.set(m, row)
   }
-  let runFuel = 0
-  let runService = 0
+  const cum = { fuel: 0, service: 0, other: 0 }
   const monthly = firstDate
     ? monthList(firstDate, lastDate).map((m) => {
-        const r = monthMap.get(m) ?? { fuel: 0, service: 0 }
-        runFuel += r.fuel
-        runService += r.service
-        return { month: m, fuel: round(r.fuel), service: round(r.service), cumFuel: round(runFuel), cumService: round(runService), cumTotal: round(runFuel + runService) }
+        const r = monthMap.get(m) ?? { fuel: 0, service: 0, other: 0 }
+        for (const k in cum) cum[k] += r[k]
+        return {
+          month: m, fuel: round(r.fuel), service: round(r.service), other: round(r.other),
+          cumFuel: round(cum.fuel), cumService: round(cum.service), cumOther: round(cum.other),
+          cumTotal: round(cum.fuel + cum.service + cum.other),
+        }
       })
     : []
 
   // Service visits with the distance and cost since the previous one
-  const visits = sortServices(services).map((s, i, all) => {
-    const prev = all[i - 1]
+  const visits = sortServices(services).map((s, i, list) => {
+    const prev = list[i - 1]
     const km = prev ? round(s.odometer - prev.odometer, 1) : null
     return { date: s.date, odometer: s.odometer, category: s.category, workshop: s.workshop || '', total: round(s.total), kmSincePrev: km, perKm: km ? round(s.total / km) : null }
   })
 
-  const top = lines.filter((l) => l.source === 'Service').sort((a, b) => b.amount - a.amount).slice(0, 8)
+  const top = lines.filter((l) => l.group !== 'fuel').sort((a, b) => b.amount - a.amount).slice(0, 8)
 
   // Estimate for the km ridden before fuel logging began (the bike started at 0 km).
   const fuelOdos = entries.map((e) => e.odometer).filter(Number.isFinite)
@@ -137,10 +161,15 @@ export function costReport(entries, services, fuelStats = {}) {
 
   const distance = minOdo !== null ? round(maxOdo - minOdo, 1) : 0
   return {
-    lines,
+    lines: all,
     total,
-    fuel: round(byCategory.Fuel),
-    service: round(total - byCategory.Fuel),
+    fuel,
+    service,
+    runningOther,
+    running,
+    extras,
+    purchase,
+    ownership: round(total + purchase),
     byCategory,
     firstDate,
     lastDate,
@@ -149,13 +178,13 @@ export function costReport(entries, services, fuelStats = {}) {
     minOdometer: minOdo,
     maxOdometer: maxOdo,
     distance,
-    years: [...years.values()].map((y) => ({ ...y, fuel: round(y.fuel), service: round(y.service), total: round(y.total) })),
+    years: [...years.values()].map((y) => ({ year: y.year, fuel: round(y.fuel), service: round(y.service), other: round(y.other), total: round(y.total) })),
     monthly,
     visits,
     top,
     estimate,
     estimatedTotal: estimate ? round(total + estimate.fuel) : total,
-    // Lifetime per km including the estimated fuel, over every km since new.
-    estimatedPerKm: estimate && maxOdo ? round((total + estimate.fuel) / maxOdo) : null,
+    // Running cost per km since new, with the estimated fuel: accessories, gear and purchase left out.
+    estimatedPerKm: estimate && maxOdo ? round((running + estimate.fuel) / maxOdo) : null,
   }
 }

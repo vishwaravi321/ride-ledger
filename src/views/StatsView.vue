@@ -44,7 +44,7 @@ const recentFills = computed(() => sortedEntries.value.slice(-20))
           <strong>{{ num(summary.distanceTracked) }}</strong><small> km</small></div>
       </div>
 
-      <h3>Running cost (fuel + service)</h3>
+      <h3>Running cost</h3>
       <div class="cards">
         <div class="card"><span class="label">All-in per km</span>
           <strong>{{ running.perKm !== null ? inr(running.perKm, 2) : '–' }}</strong></div>
@@ -60,6 +60,9 @@ const recentFills = computed(() => sortedEntries.value.slice(-20))
         ({{ Math.round(serviceStats.repairShare * 100) }}% repairs)</template>. Service per km is over the
         {{ num(running.distance) }} km on record.
       </p>
+      <p v-if="running.other" class="note">Other running costs (supplies, insurance, documents, wash, fines):
+        {{ inr(running.other) }}<template v-if="running.otherPerKm !== null">, {{ inr(running.otherPerKm, 2) }}/km,
+        included in all-in</template>. Accessories, gear and the purchase price are left out.</p>
       <p v-if="running.kmToGo" class="note">Service and all-in per km appear after 1,000 km of history
         ({{ num(running.kmToGo) }} km to go): one bill over a few km would give a meaningless figure.</p>
 

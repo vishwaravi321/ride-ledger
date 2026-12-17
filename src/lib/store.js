@@ -10,6 +10,7 @@ import { computeSegments, summarize, monthly, byStation, kmplByEntry, sortEntrie
 import { partHistory, serviceSummary, runningCost, currentOdometer, sortServices } from './service.js'
 import { careList, markDone } from './care.js'
 import { costReport } from './costs.js'
+import { sortExpenses, categoryGroup, EXPENSE_KEYS } from './expenses.js'
 
 export const DEFAULT_VEHICLE = { name: 'Bullet 350', tankCapacity: 13 }
 const ACTIVE_KEY = 'ride-ledger.activeVehicle'
@@ -26,6 +27,8 @@ export const state = reactive({
   servicesLoaded: false,
   tasks: [],
   tasksLoaded: false,
+  expenses: [],
+  expensesLoaded: false,
   pendingWrites: false,
   online: navigator.onLine,
   error: '',
@@ -45,25 +48,34 @@ export const months = computed(() => monthly(state.entries))
 export const stations = computed(() => byStation(segments.value))
 export const sortedServices = computed(() => sortServices(state.services))
 // Latest reading from anything that records one: fills, services and care-task Dones.
+export const sortedExpenses = computed(() => sortExpenses(state.expenses))
+// Running expenses besides fuel and service: supplies, insurance, documents, wash...
+const runningExpenses = computed(() => state.expenses.filter((x) => categoryGroup(x.category) === 'running'))
 export const odometerNow = computed(() =>
-  currentOdometer(state.entries, state.services, state.tasks.map((t) => ({ odometer: t.lastOdometer ?? NaN }))),
+  currentOdometer(
+    state.entries,
+    state.services,
+    state.tasks.map((t) => ({ odometer: t.lastOdometer ?? NaN })),
+    state.expenses.map((x) => ({ odometer: x.odometer ?? NaN })),
+  ),
 )
 export const costs = computed(() =>
   costReport(state.entries, state.services, {
     avgKmpl: summary.value.avgKmpl,
     avgPricePerLitre: summary.value.avgPricePerLitre,
-  }),
+  }, state.expenses),
 )
 export const care = computed(() => careList(state.tasks, odometerNow.value))
 export const careDue = computed(() => care.value.filter((t) => t.status.state === 'due'))
 export const parts = computed(() => partHistory(state.services, odometerNow.value))
 export const serviceStats = computed(() => serviceSummary(state.services))
-export const running = computed(() => runningCost(state.entries, state.services, summary.value.costPerKm))
+export const running = computed(() => runningCost(state.entries, state.services, summary.value.costPerKm, runningExpenses.value))
 
 let unsubVehicles = null
 let unsubEntries = null
 let unsubServices = null
 let unsubTasks = null
+let unsubExpenses = null
 let watchedVehicleId = null
 
 const userCol = (name) => collection(db, 'users', state.user.uid, name)
@@ -72,7 +84,7 @@ function reportError(err) {
   console.error(err)
   state.error =
     err?.code === 'permission-denied'
-      ? 'Firestore refused access. Are the security rules deployed?'
+      ? 'Access refused: this Google account is not allowed in Ride Ledger.'
       : String(err?.message ?? err)
 }
 
@@ -83,11 +95,13 @@ onAuthStateChanged(auth, (user) => {
   unsubEntries?.()
   unsubServices?.()
   unsubTasks?.()
+  unsubExpenses?.()
   state.vehicles = []
   state.entries = []
   state.services = []
   state.tasks = []
-  state.vehiclesLoaded = state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = false
+  state.expenses = []
+  state.vehiclesLoaded = state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = state.expensesLoaded = false
   watchedVehicleId = null
   if (user) watchVehicles()
 })
@@ -114,14 +128,27 @@ function watchVehicles() {
 let pendingFills = false
 let pendingServices = false
 let pendingTasks = false
-const syncPending = () => (state.pendingWrites = pendingFills || pendingServices || pendingTasks)
+let pendingExpenses = false
+const syncPending = () => (state.pendingWrites = pendingFills || pendingServices || pendingTasks || pendingExpenses)
 
 function watchEntries(vehicleId) {
   unsubEntries?.()
   unsubServices?.()
   unsubTasks?.()
+  unsubExpenses?.()
   watchedVehicleId = vehicleId
-  state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = false
+  state.entriesLoaded = state.servicesLoaded = state.tasksLoaded = state.expensesLoaded = false
+  unsubExpenses = onSnapshot(
+    query(userCol('expenses'), where('vehicleId', '==', vehicleId)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      state.expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      pendingExpenses = snap.metadata.hasPendingWrites
+      syncPending()
+      state.expensesLoaded = true
+    },
+    reportError,
+  )
   unsubTasks = onSnapshot(
     query(userCol('care_tasks'), where('vehicleId', '==', vehicleId)),
     { includeMetadataChanges: true },
@@ -279,10 +306,52 @@ export function addTasks(list) {
   batch.commit().catch(reportError)
 }
 
+// A Done can carry what it cost (a new can of lube, the insurance premium): that becomes an expense.
 export function completeTask(task, done) {
   saveTask(markDone(task, done))
+  if (Number(done.amount) > 0) {
+    saveExpense({
+      date: done.date,
+      odometer: done.odometer,
+      category: done.category,
+      description: task.name,
+      amount: done.amount,
+      notes: done.note,
+      taskId: task.id,
+    })
+  }
 }
 
 export function deleteTask(id) {
   deleteDoc(doc(userCol('care_tasks'), id)).catch(reportError)
+}
+
+function cleanExpense(x) {
+  const odo = x.odometer === '' || x.odometer === null || x.odometer === undefined ? null : Number(x.odometer)
+  return {
+    vehicleId: x.vehicleId ?? vehicle.value.id,
+    date: x.date,
+    odometer: Number.isFinite(odo) ? odo : null,
+    category: EXPENSE_KEYS.includes(x.category) ? x.category : 'Other',
+    description: String(x.description ?? '').trim().slice(0, 80),
+    amount: Number(x.amount) || 0,
+    vendor: String(x.vendor ?? '').trim().slice(0, 80),
+    notes: String(x.notes ?? '').trim().slice(0, 500),
+    taskId: String(x.taskId ?? '').slice(0, 40),
+  }
+}
+
+export function saveExpense(x) {
+  const now = Date.now()
+  if (x.id) {
+    updateDoc(doc(userCol('expenses'), x.id), { ...cleanExpense(x), updatedAt: now }).catch(reportError)
+    return x.id
+  }
+  const ref = doc(userCol('expenses'))
+  setDoc(ref, { ...cleanExpense(x), createdAt: now, updatedAt: now }).catch(reportError)
+  return ref.id
+}
+
+export function deleteExpense(id) {
+  deleteDoc(doc(userCol('expenses'), id)).catch(reportError)
 }

@@ -37,6 +37,18 @@ offline-first, on the Firebase free (Spark) plan.
   as a dot on the Service tab. Reminders appear when the app is opened; there are no push notifications,
   which would need a paid server on Firebase.
 
+## Expenses
+
+- Expenses tab: everything besides fuel and service visits, by category: supplies (chain cleaner, lube),
+  insurance, tax & documents, tyres & parts bought outside, wash/parking/tolls, fines, accessories, riding
+  gear, and the purchase price once. "Buy again" chips repeat a recent purchase in one tap.
+- Care reminders include insurance and PUC renewal; a Done can carry what it cost, which is saved as an
+  expense.
+- Running cost per km counts fuel, service and the other running expenses; accessories, gear and the
+  purchase are shown separately, and the purchase only in the cost of ownership.
+- Access: only accounts listed under /allowlist/{uid} in Firestore get in. Add your uid there (console or
+  admin API) before deploying the rules.
+
 ## Total cost report
 
 - Stats → Total cost: total recorded spend since the first record, fuel and service, per month and per km.

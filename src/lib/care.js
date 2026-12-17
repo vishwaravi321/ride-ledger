@@ -17,6 +17,8 @@ export const SUGGESTED_TASKS = [
   { name: 'Battery terminals check', everyKm: 0, everyDays: 90 },
   { name: 'Clutch & throttle cable lube', everyKm: 3000, everyDays: 90 },
   { name: 'Wash & clean', everyKm: 0, everyDays: 14 },
+  { name: 'Insurance renewal', everyKm: 0, everyDays: 365 },
+  { name: 'PUC renewal', everyKm: 0, everyDays: 365 },
 ]
 
 export const SOON = 0.85 // share of the interval after which a task shows as "soon"

@@ -12,6 +12,13 @@
   --service: #2f6f8f;
   --c-consumables: #8a6bb8;
   --c-labour: #5e8c3a;
+  --c-supplies: #c08a1e;
+  --c-insurance: #2e8b7a;
+  --c-docs: #6d7fa8;
+  --c-tyres: #4a4a4a;
+  --c-wash: #4aa3c4;
+  --c-accessories: #b5577f;
+  --c-gear: #8c6d4f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +36,13 @@
     --service: #6fb3d2;
     --c-consumables: #b59ae0;
     --c-labour: #8fc26a;
+    --c-supplies: #e0b04f;
+    --c-insurance: #5cc4b0;
+    --c-docs: #9fb0d8;
+    --c-tyres: #b8b8b8;
+    --c-wash: #7ccbe8;
+    --c-accessories: #e08cb2;
+    --c-gear: #c4a383;
     color-scheme: dark;
   }
 }
@@ -212,3 +226,13 @@ h4 { font-size: 0.85rem; margin: 0.2rem 0 0.4rem; color: var(--muted); font-weig
   .chart, .table, .panel, .hero { break-inside: avoid; }
   h3 { break-after: avoid; }
 }
+
+.tabs button { font-size: 0.85rem; padding-left: 0.2rem; padding-right: 0.2rem; }
+.table.levels td:first-child { text-align: left; }
+.repeat { margin-bottom: 0.4rem; }
+.repeat small { color: var(--muted); }
+.repeat .chips { margin-top: 0.3rem; }
+.repeat .chip { border: 1px solid var(--line); cursor: pointer; font: inherit; font-size: 0.8rem; }
+.tag.grp-running { background: var(--c-supplies); color: #fff; }
+.tag.grp-extras { background: var(--c-accessories); color: #fff; }
+.tag.grp-purchase { background: var(--c-docs); color: #fff; }

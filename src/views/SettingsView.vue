@@ -1,8 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { state, vehicle, sortedEntries, sortedServices, updateVehicle, importEntries } from '../lib/store.js'
+import { state, vehicle, sortedEntries, sortedServices, sortedExpenses, costs, updateVehicle, importEntries } from '../lib/store.js'
 import { logOut } from '../lib/firebase.js'
-import { toCsv, fromCsv, COLUMNS, servicesToCsv } from '../lib/csv.js'
+import { toCsv, fromCsv, COLUMNS, servicesToCsv, expensesToCsv } from '../lib/csv.js'
 import { isoDate } from '../lib/fuel.js'
 
 const name = ref('')
@@ -26,8 +26,13 @@ function download(filename, text, type) {
 const stamp = () => `ride-ledger-${isoDate()}`
 const exportCsv = () => download(`${stamp()}-fuel.csv`, toCsv(sortedEntries.value), 'text/csv')
 const exportServiceCsv = () => download(`${stamp()}-service.csv`, servicesToCsv(sortedServices.value), 'text/csv')
+const exportAllCsv = () => download(`${stamp()}-all-expenses.csv`, expensesToCsv(costs.value.lines), 'text/csv')
 const exportJson = () =>
-  download(`${stamp()}.json`, JSON.stringify({ vehicle: vehicle.value, entries: sortedEntries.value, services: sortedServices.value }, null, 2), 'application/json')
+  download(
+    `${stamp()}.json`,
+    JSON.stringify({ vehicle: vehicle.value, entries: sortedEntries.value, services: sortedServices.value, expenses: sortedExpenses.value, careTasks: state.tasks }, null, 2),
+    'application/json',
+  )
 
 const importMsg = ref('')
 async function onImport(ev) {
@@ -63,11 +68,12 @@ async function copyUid() {
 
     <h3>Your data</h3>
     <div class="panel">
-      <p class="note">{{ state.entries.length }} fill(s), {{ state.services.length }} service(s). Export a copy now and then:
+      <p class="note">{{ state.entries.length }} fill(s), {{ state.services.length }} service(s), {{ state.expenses.length }} other expense(s). Export a copy now and then:
         it's your backup outside Firebase.</p>
       <div class="actions wrap">
         <button type="button" @click="exportCsv">Fuel CSV</button>
         <button type="button" @click="exportServiceCsv">Service CSV</button>
+        <button type="button" @click="exportAllCsv">All expenses CSV</button>
         <button type="button" @click="exportJson">Export JSON</button>
       </div>
       <label class="file-btn">
