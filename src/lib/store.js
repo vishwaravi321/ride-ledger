@@ -9,6 +9,7 @@ import { auth, db } from './firebase.js'
 import { computeSegments, summarize, monthly, byStation, kmplByEntry, sortEntries } from './fuel.js'
 import { partHistory, serviceSummary, runningCost, currentOdometer, sortServices } from './service.js'
 import { careList, markDone } from './care.js'
+import { costReport } from './costs.js'
 
 export const DEFAULT_VEHICLE = { name: 'Bullet 350', tankCapacity: 13 }
 const ACTIVE_KEY = 'ride-ledger.activeVehicle'
@@ -46,6 +47,12 @@ export const sortedServices = computed(() => sortServices(state.services))
 // Latest reading from anything that records one: fills, services and care-task Dones.
 export const odometerNow = computed(() =>
   currentOdometer(state.entries, state.services, state.tasks.map((t) => ({ odometer: t.lastOdometer ?? NaN }))),
+)
+export const costs = computed(() =>
+  costReport(state.entries, state.services, {
+    avgKmpl: summary.value.avgKmpl,
+    avgPricePerLitre: summary.value.avgPricePerLitre,
+  }),
 )
 export const care = computed(() => careList(state.tasks, odometerNow.value))
 export const careDue = computed(() => care.value.filter((t) => t.status.state === 'due'))

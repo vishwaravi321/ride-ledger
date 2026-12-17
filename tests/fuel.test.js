@@ -122,3 +122,9 @@ test('csv round trip, quotes and missing optional columns', () => {
   assert.equal(min.entries[0].fullTank, true)
   assert.equal(min.errors.length, 1)
 })
+
+test('decimal odometer readings', () => {
+  const s = computeSegments([fill('2026-12-17', 10734.3, 11.37, 1226.59), fill('2026-12-26', 11105.6, 10.6, 1143.5)])
+  assert.equal(s[0].distance, 371.3)
+  assert.equal(Math.round(s[0].kmpl * 100) / 100, 35.03)
+})

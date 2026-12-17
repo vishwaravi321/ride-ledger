@@ -1,11 +1,14 @@
 <script setup>
 import { computed } from 'vue'
+import { ref } from 'vue'
 import ChartBox from '../components/ChartBox.vue'
+import CostReport from '../components/CostReport.vue'
 import { segments, summary, months, stations, sortedEntries, state, running, serviceStats } from '../lib/store.js'
 import { monthlyService } from '../lib/service.js'
 import { inr, num, shortDate, monthLabel } from '../lib/format.js'
 import { pricePerLitre } from '../lib/fuel.js'
 
+const view = ref('costs')
 const recentSegments = computed(() => segments.value.slice(-20))
 // Fuel months merged with service months, so a month with only a service still shows.
 const recentMonths = computed(() => {
@@ -19,6 +22,12 @@ const recentFills = computed(() => sortedEntries.value.slice(-20))
 
 <template>
   <section>
+    <div class="segmented view-switch no-print">
+      <button type="button" :class="{ on: view === 'costs' }" @click="view = 'costs'">Total cost</button>
+      <button type="button" :class="{ on: view === 'fuel' }" @click="view = 'fuel'">Fuel &amp; running</button>
+    </div>
+    <CostReport v-if="view === 'costs'" />
+    <template v-else>
     <div v-if="!summary.fills && !state.services.length" class="empty"><p>Stats appear after your first fills.</p></div>
     <template v-else>
       <div class="cards">
@@ -94,6 +103,7 @@ const recentFills = computed(() => sortedEntries.value.slice(-20))
         </table>
         <p class="note">Each tank counts towards the pump where it was filled to full.</p>
       </template>
+    </template>
     </template>
   </section>
 </template>

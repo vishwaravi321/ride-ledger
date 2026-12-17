@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { state, sortedServices, parts, serviceStats, odometerNow, careDue } from '../lib/store.js'
-import { inr, num, shortDate } from '../lib/format.js'
+import { inr, num, shortDate, km } from '../lib/format.js'
 import CareList from '../components/CareList.vue'
 import TaskForm from '../components/TaskForm.vue'
 import DoneForm from '../components/DoneForm.vue'
@@ -37,7 +37,7 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
       </div>
       <div class="card">
         <span class="label">Odometer</span>
-        <strong>{{ odometerNow !== null ? num(odometerNow) : '–' }}</strong><small v-if="odometerNow !== null"> km</small>
+        <strong>{{ odometerNow !== null ? km(odometerNow) : '–' }}</strong><small v-if="odometerNow !== null"> km</small>
       </div>
     </div>
 
@@ -60,7 +60,7 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
       <li v-for="s in newestFirst" :key="s.id" @click="emit('edit', s)">
         <div class="fill-main">
           <span class="fill-date">{{ shortDate(s.date) }}</span>
-          <span class="fill-odo">{{ num(s.odometer) }} km</span>
+          <span class="fill-odo">{{ km(s.odometer) }} km</span>
           <span class="fill-amt">{{ inr(s.total) }}</span>
         </div>
         <div class="fill-sub">
@@ -83,9 +83,9 @@ const ago = (days) => (days < 1 ? 'today' : days < 60 ? `${days} d ago` : `${Mat
             <td>{{ p.part }}<br /><small>{{ p.times }}×<template v-if="p.totalCost"> · {{ inr(p.totalCost) }}</template></small></td>
             <td>
               <template v-if="p.lastReplaced">replaced {{ ago(p.lastReplaced.daysSince) }}<br />
-                <small>{{ num(p.lastReplaced.odometer) }} km</small></template>
+                <small>{{ km(p.lastReplaced.odometer) }} km</small></template>
               <template v-else>{{ p.last.action.toLowerCase() }} {{ ago(p.last.daysSince) }}<br />
-                <small>{{ num(p.last.odometer) }} km</small></template>
+                <small>{{ km(p.last.odometer) }} km</small></template>
             </td>
             <td>{{ num((p.lastReplaced ?? p.last).kmSince) }}</td>
           </tr>

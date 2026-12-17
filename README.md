@@ -37,6 +37,15 @@ offline-first, on the Firebase free (Spark) plan.
   as a dot on the Service tab. Reminders appear when the app is opened; there are no push notifications,
   which would need a paid server on Firebase.
 
+## Total cost report
+
+- Stats → Total cost: total recorded spend since the first record, fuel and service, per month and per km.
+- Split by category (fuel, parts, consumables, labour), running total over time, spend by year, every
+  service visit with km and cost since the one before, the biggest service expenses and every expense line.
+- An estimate of fuel before logging began, from 0 km, using measured mileage (or 35 km/L until there is
+  one) and the average price paid; shown separately from the recorded total.
+- Download every expense line as CSV; print or save the report as PDF.
+
 ## Stack
 
 | Part | Choice |

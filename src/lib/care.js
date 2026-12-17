@@ -45,7 +45,7 @@ export function taskStatus(task, odometerNow, today = new Date()) {
 
   const daysSince = Math.max(0, daysBetween(task.lastDate, today))
   const hasKm = everyKm > 0 && Number.isFinite(task.lastOdometer) && odometerNow !== null
-  const kmSince = hasKm ? Math.max(0, odometerNow - task.lastOdometer) : null
+  const kmSince = hasKm ? Math.round(Math.max(0, odometerNow - task.lastOdometer) * 10) / 10 : null
 
   const parts = []
   if (hasKm) parts.push(kmSince / everyKm)
@@ -57,7 +57,7 @@ export function taskStatus(task, odometerNow, today = new Date()) {
     progress,
     kmSince,
     daysSince,
-    kmLeft: hasKm ? everyKm - kmSince : null,
+    kmLeft: hasKm ? Math.round((everyKm - kmSince) * 10) / 10 : null,
     daysLeft: everyDays > 0 ? everyDays - daysSince : null,
     dueKm: hasKm ? task.lastOdometer + everyKm : null,
     dueDate: everyDays > 0 ? addDays(task.lastDate, everyDays) : null,

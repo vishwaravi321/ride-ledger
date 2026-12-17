@@ -29,7 +29,7 @@ function save() {
         </label>
         <label>
           Odometer (km) <small v-if="!task.everyKm">optional</small>
-          <input v-model="form.odometer" type="number" inputmode="numeric" min="0" step="1" :required="task.everyKm > 0" />
+          <input v-model="form.odometer" type="number" inputmode="decimal" min="0" step="0.1" :required="task.everyKm > 0" />
         </label>
       </div>
       <p v-if="task.everyKm > 0" class="hint">Update the reading if the bike shows more than {{ odometerNow ?? 0 }} km.</p>

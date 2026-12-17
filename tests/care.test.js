@@ -66,3 +66,10 @@ test('done updates last date and odometer, keeps history, ignores an older late 
   assert.equal(many.history.length, 20)
   assert.equal(many.lastOdometer, null)
 })
+
+test('decimal odometer: km left stays tidy', () => {
+  const s = taskStatus(task('Chain', 600, 30, '2026-12-17', 10724), 10734.3, today)
+  assert.equal(s.kmSince, 10.3)
+  assert.equal(s.kmLeft, 589.7)
+  assert.equal(statusText(s), '589.7 km or 30 days left')
+})

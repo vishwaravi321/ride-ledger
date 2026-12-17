@@ -55,7 +55,7 @@ export function partHistory(services, odometerNow, today = new Date()) {
   const since = (ev) =>
     ev && {
       ...ev,
-      kmSince: odometerNow !== null ? Math.max(0, odometerNow - ev.odometer) : null,
+      kmSince: odometerNow !== null ? round(Math.max(0, odometerNow - ev.odometer), 1) : null,
       daysSince: Math.max(0, Math.round((startOfDay(today) - new Date(ev.date + 'T00:00:00')) / 86400000)),
     }
   return [...out.values()]

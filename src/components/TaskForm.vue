@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue'
 import { saveTask, deleteTask } from '../lib/store.js'
-import { num, shortDate } from '../lib/format.js'
+import { num, shortDate, km } from '../lib/format.js'
 
 const props = defineProps({ task: { type: Object, default: null } })
 const emit = defineEmits(['close'])
@@ -54,7 +54,7 @@ function remove() {
         <h4>Done</h4>
         <ul class="history-list">
           <li v-for="(h, i) in history" :key="i">
-            {{ shortDate(h.date) }}<template v-if="h.odometer !== null"> · {{ num(h.odometer) }} km</template>
+            {{ shortDate(h.date) }}<template v-if="h.odometer !== null"> · {{ km(h.odometer) }} km</template>
             <small v-if="h.note"> · {{ h.note }}</small>
           </li>
         </ul>

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { state, care, addTasks } from '../lib/store.js'
 import { SUGGESTED_TASKS, statusText } from '../lib/care.js'
-import { shortDate, num } from '../lib/format.js'
+import { shortDate, num, km } from '../lib/format.js'
 
 const emit = defineEmits(['done', 'edit'])
 
@@ -48,7 +48,7 @@ const barWidth = (s) => `${Math.min(100, Math.round(s.progress * 100))}%`
             <div v-if="t.lastDate" class="bar"><span :style="{ width: barWidth(t.status) }" /></div>
             <div class="care-last">
               every {{ every(t) }}<template v-if="t.lastDate"> · last {{ shortDate(t.lastDate) }}<template
-                v-if="t.lastOdometer !== null">, {{ num(t.lastOdometer) }} km</template></template>
+                v-if="t.lastOdometer !== null">, {{ km(t.lastOdometer) }} km</template></template>
             </div>
           </div>
           <button type="button" class="done-btn" @click="emit('done', t)">Done</button>

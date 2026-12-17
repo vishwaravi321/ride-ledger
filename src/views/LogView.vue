@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { state, sortedEntries, kmplMap, summary, careDue } from '../lib/store.js'
 import { pricePerLitre } from '../lib/fuel.js'
-import { inr, num, shortDate } from '../lib/format.js'
+import { inr, num, shortDate, km } from '../lib/format.js'
 
 const emit = defineEmits(['edit', 'care'])
 const newestFirst = computed(() => [...sortedEntries.value].reverse())
@@ -46,7 +46,7 @@ const newestFirst = computed(() => [...sortedEntries.value].reverse())
       <li v-for="e in newestFirst" :key="e.id" @click="emit('edit', e)">
         <div class="fill-main">
           <span class="fill-date">{{ shortDate(e.date) }}</span>
-          <span class="fill-odo">{{ num(e.odometer) }} km</span>
+          <span class="fill-odo">{{ km(e.odometer) }} km</span>
           <span class="fill-amt">{{ inr(e.amount) }}</span>
         </div>
         <div class="fill-sub">

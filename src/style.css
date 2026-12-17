@@ -10,6 +10,8 @@
   --warn-bg: #fff3df;
   --warn-text: #7a4a00;
   --service: #2f6f8f;
+  --c-consumables: #8a6bb8;
+  --c-labour: #5e8c3a;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -25,6 +27,8 @@
     --warn-bg: #3a2a10;
     --warn-text: #f5c879;
     --service: #6fb3d2;
+    --c-consumables: #b59ae0;
+    --c-labour: #8fc26a;
     color-scheme: dark;
   }
 }
@@ -113,7 +117,7 @@ label.check small { display: block; }
 .fill-sub .kmpl { margin-left: auto; color: var(--accent); font-weight: 600; }
 .tag { background: var(--line); border-radius: 6px; padding: 0 0.4rem; }
 
-.chart { position: relative; height: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem; }
+.chart { position: relative; height: 200px; margin-top: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.6rem; }
 .table th, .table td { text-align: right; padding: 0.4rem 0.3rem; border-bottom: 1px solid var(--line); }
 .table th:first-child, .table td:first-child { text-align: left; }
@@ -185,3 +189,26 @@ h4 { font-size: 0.85rem; margin: 0.2rem 0 0.4rem; color: var(--muted); font-weig
 .suggest { margin-top: 1rem; }
 .suggest .check { margin-bottom: 0.55rem; }
 .history-list { padding-left: 1.1rem; margin: 0 0 0.8rem; font-size: 0.88rem; }
+
+.report .hero { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; margin: 1rem 0 0.6rem; }
+.report .hero .label { display: block; font-size: 0.8rem; color: var(--muted); }
+.report .hero strong { display: block; font-size: 2rem; line-height: 1.2; color: var(--accent); }
+.report .estimate { margin-top: 0.6rem; }
+.report .estimate p { margin: 0 0 0.3rem; }
+.swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -1px; }
+.table tr.sum td { font-weight: 600; border-bottom: 0; }
+.table.lines td { vertical-align: top; }
+.table.lines td:nth-child(2) { text-align: left; padding-left: 0.6rem; }
+.table.lines th:nth-child(2) { text-align: left; padding-left: 0.6rem; }
+.print-only { display: none; }
+@media print {
+  :root { --bg: #fff; --surface: #fff; }
+  body { background: #fff; }
+  .topbar, .tabs, .fab, .no-print, .error.banner { display: none !important; }
+  .print-only { display: block; }
+  .content { padding: 0; }
+  .report-title h2 { font-size: 1.3rem; margin: 0 0 0.2rem; }
+  .report-title p { margin: 0 0 0.6rem; color: #555; }
+  .chart, .table, .panel, .hero { break-inside: avoid; }
+  h3 { break-after: avoid; }
+}

@@ -60,7 +60,7 @@ function remove() {
 
       <label>
         Odometer (km)
-        <input v-model="form.odometer" type="number" inputmode="numeric" min="0" step="1" required
+        <input v-model="form.odometer" type="number" inputmode="decimal" min="0" step="0.1" required
           :placeholder="last ? `last: ${last.odometer}` : 'reading on the bike'" autofocus />
       </label>
       <div class="row">

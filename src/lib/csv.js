@@ -101,3 +101,11 @@ export function servicesToCsv(services) {
   )
   return [SERVICE_COLUMNS.join(','), ...rows].join('\n') + '\n'
 }
+
+export const EXPENSE_COLUMNS = ['date', 'odometer', 'source', 'category', 'description', 'amount', 'workshop']
+
+// Every expense line, fuel and service, one flat row each.
+export function expensesToCsv(lines) {
+  const rows = lines.map((l) => [l.date, l.odometer, l.source, l.category, l.description, l.amount, l.workshop].map(escape).join(','))
+  return [EXPENSE_COLUMNS.join(','), ...rows].join('\n') + '\n'
+}

@@ -49,7 +49,7 @@ export function computeSegments(entries) {
           endDate: e.date,
           startOdometer: anchor.odometer,
           endOdometer: e.odometer,
-          distance,
+          distance: round(distance, 1),
           litres,
           amount,
           fills,
@@ -161,7 +161,7 @@ export function checkEntry(entry, entries, { tankCapacity = 13, today = new Date
   if (entry.date > isoDate(today)) warnings.push('Date is in the future.')
   const prev = before.length ? before.reduce((a, b) => (a.odometer > b.odometer ? a : b)) : null
   if (prev && entry.odometer - prev.odometer > tankCapacity * 60)
-    warnings.push(`${entry.odometer - prev.odometer} km since the last fill: was a fill missed?`)
+    warnings.push(`${round(entry.odometer - prev.odometer, 1)} km since the last fill: was a fill missed?`)
   return warnings
 }
 
