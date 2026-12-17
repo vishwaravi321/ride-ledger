@@ -84,6 +84,10 @@ export function serviceSummary(services, today = new Date()) {
 // Fuel and service records can start at different odometer readings (service history often
 // goes back further), so one total over one distance would mix them up. Fuel per km comes from
 // the full-tank method when available; service per km is spend over all km on record.
+// Below this much history a single service bill gives a meaningless per-km figure
+// (₹6,000 over 11 km), so service and all-in per km stay empty until there is enough.
+export const MIN_SERVICE_KM = 1000
+
 export function runningCost(entries, services, fuelPerKm = null) {
   const span = (list) => {
     const r = list.map((x) => x.odometer).filter((n) => Number.isFinite(n))
@@ -94,12 +98,14 @@ export function runningCost(entries, services, fuelPerKm = null) {
   const service = services.reduce((t, s) => t + s.total, 0)
   const fuelSpan = span(entries)
   const fuelKm = fuelPerKm ?? (fuelSpan ? fuel / fuelSpan : null)
-  const serviceKm = distance ? service / distance : services.length ? null : 0
+  const enough = distance >= MIN_SERVICE_KM
+  const serviceKm = !services.length ? 0 : enough ? service / distance : null
   return {
     fuel: round(fuel),
     service: round(service),
     total: round(fuel + service),
     distance,
+    kmToGo: services.length && !enough ? MIN_SERVICE_KM - distance : 0,
     fuelPerKm: fuelKm === null ? null : round(fuelKm),
     servicePerKm: serviceKm === null ? null : round(serviceKm),
     perKm: fuelKm === null || serviceKm === null ? null : round(fuelKm + serviceKm),

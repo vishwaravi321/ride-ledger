@@ -49,8 +49,13 @@ test('running cost adds fuel per km and service per km, each over its own distan
   const services = [svc('2026-09-12', 5100, [], 950), svc('2026-12-10', 8420, [], 2900)]
   // Service history starts 2,900 km before fuel logging: it must not dilute fuel cost.
   assert.deepEqual(runningCost(fills, services, 1166 / 400), {
-    fuel: 2426, service: 3850, total: 6276, distance: 3320, fuelPerKm: 2.92, servicePerKm: 1.16, perKm: 4.07,
+    fuel: 2426, service: 3850, total: 6276, distance: 3320, kmToGo: 0, fuelPerKm: 2.92, servicePerKm: 1.16, perKm: 4.07,
   })
+  // A fresh service with 11 km of history: no per-km figure yet.
+  const fresh = runningCost([{ odometer: 10735, amount: 1226.59 }], [svc('2026-12-17', 10724, [], 6385.75)], null)
+  assert.equal(fresh.servicePerKm, null)
+  assert.equal(fresh.perKm, null)
+  assert.equal(fresh.kmToGo, 989)
   // Without full-tank mileage, fuel per km falls back to spend over the fuel span.
   assert.equal(runningCost(fills, [], null).perKm, 6.07)
   assert.equal(runningCost([], services, null).perKm, null)

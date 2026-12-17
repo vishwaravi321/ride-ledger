@@ -51,6 +51,8 @@ const recentFills = computed(() => sortedEntries.value.slice(-20))
         ({{ Math.round(serviceStats.repairShare * 100) }}% repairs)</template>. Service per km is over the
         {{ num(running.distance) }} km on record.
       </p>
+      <p v-if="running.kmToGo" class="note">Service and all-in per km appear after 1,000 km of history
+        ({{ num(running.kmToGo) }} km to go): one bill over a few km would give a meaningless figure.</p>
 
       <p v-if="!summary.segments" class="note">
         Mileage needs two full-tank fills. Tick "Filled to full tank" whenever you fill up to the brim.
