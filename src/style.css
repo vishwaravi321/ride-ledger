@@ -9,6 +9,7 @@
   --danger: #b3261e;
   --warn-bg: #fff3df;
   --warn-text: #7a4a00;
+  --service: #2f6f8f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -23,6 +24,7 @@
     --danger: #f2827a;
     --warn-bg: #3a2a10;
     --warn-text: #f5c879;
+    --service: #6fb3d2;
     color-scheme: dark;
   }
 }
@@ -132,3 +134,28 @@ label.check small { display: block; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
 .warnings { background: var(--warn-bg); color: var(--warn-text); border-radius: 10px; padding: 0.6rem 0.6rem 0.6rem 1.6rem; font-size: 0.85rem; margin: 0 0 0.6rem; }
 .sheet .actions button { flex: 1; }
+
+h4 { font-size: 0.85rem; margin: 0.2rem 0 0.4rem; color: var(--muted); font-weight: 600; }
+.segmented { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 0.9rem; }
+.segmented button { flex: 1; border: 0; background: none; padding: 0.45rem 0.3rem; font-size: 0.85rem; color: var(--muted); border-radius: 8px; }
+.segmented button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px #0002; }
+.view-switch { margin: 1rem 0 0; }
+.item-row {
+  display: grid; grid-template-columns: 1fr 5.5rem 2rem; grid-template-areas: 'part part part' 'action cost remove';
+  gap: 0.35rem; align-items: center; padding-bottom: 0.6rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--line);
+}
+.item-row > :nth-child(1) { grid-area: part; }
+.item-row > :nth-child(2) { grid-area: action; }
+.item-row > :nth-child(3) { grid-area: cost; }
+.item-row > :nth-child(4) { grid-area: remove; }
+.item-row input, .item-row select { margin-top: 0; padding: 0.55rem 0.5rem; font-size: 0.9rem; }
+.add-item { width: 100%; border-style: dashed; color: var(--accent); margin-bottom: 0.9rem; font-size: 0.9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+.chip { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 999px; padding: 0.05rem 0.55rem; color: var(--muted); }
+.chip.replaced { border-color: var(--service); color: var(--service); }
+.tag.cat-repair { background: var(--warn-bg); color: var(--warn-text); }
+.parts-table td { vertical-align: top; }
+.parts-table td:nth-child(2) { text-align: left; padding-left: 0.8rem; }
+.parts-table th:nth-child(2) { text-align: left; padding-left: 0.8rem; }
+.actions.wrap { flex-wrap: wrap; }
+.tabs button { padding: 0.9rem 0.4rem; }

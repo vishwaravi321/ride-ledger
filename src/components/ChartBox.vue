@@ -1,11 +1,11 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  Chart, LineController, BarController, LineElement, BarElement, PointElement,
+  Legend, Chart, LineController, BarController, LineElement, BarElement, PointElement,
   CategoryScale, LinearScale, Tooltip, Filler,
 } from 'chart.js'
 
-Chart.register(LineController, BarController, LineElement, BarElement, PointElement, CategoryScale, LinearScale, Tooltip, Filler)
+Chart.register(Legend, LineController, BarController, LineElement, BarElement, PointElement, CategoryScale, LinearScale, Tooltip, Filler)
 
 const props = defineProps({
   type: { type: String, default: 'line' },
@@ -13,6 +13,8 @@ const props = defineProps({
   values: { type: Array, required: true },
   unit: { type: String, default: '' },
   average: { type: Number, default: null },
+  // Stacked bars: [{ label, values, color }] instead of `values`.
+  series: { type: Array, default: null },
 })
 
 const canvas = ref(null)
@@ -25,7 +27,9 @@ function draw() {
   const accent = css('--accent')
   const muted = css('--muted')
   const grid = css('--line')
-  const datasets = [
+  const datasets = props.series ? props.series.map((s) => ({
+    label: s.label, data: s.values, backgroundColor: css(s.color), borderRadius: 4, stack: 'a',
+  })) : [
     {
       data: props.values,
       borderColor: accent,
@@ -55,22 +59,22 @@ function draw() {
       maintainAspectRatio: false,
       animation: false,
       plugins: {
-        legend: { display: false },
+        legend: { display: !!props.series, labels: { color: muted, boxWidth: 12 } },
         tooltip: {
-          filter: (item) => item.datasetIndex === 0,
-          callbacks: { label: (c) => `${c.formattedValue} ${props.unit}` },
+          filter: (item) => !!props.series || item.datasetIndex === 0,
+          callbacks: { label: (c) => `${props.series ? c.dataset.label + ': ' : ''}${c.formattedValue} ${props.unit}` },
         },
       },
       scales: {
-        x: { ticks: { color: muted, maxRotation: 0, autoSkipPadding: 12 }, grid: { display: false } },
-        y: { ticks: { color: muted }, grid: { color: grid }, beginAtZero: props.type === 'bar' },
+        x: { stacked: !!props.series, ticks: { color: muted, maxRotation: 0, autoSkipPadding: 12 }, grid: { display: false } },
+        y: { stacked: !!props.series, ticks: { color: muted }, grid: { color: grid }, beginAtZero: props.type === 'bar' },
       },
     },
   })
 }
 
 onMounted(draw)
-watch(() => [props.labels, props.values, props.average], draw, { deep: true })
+watch(() => [props.labels, props.values, props.average, props.series], draw, { deep: true })
 onBeforeUnmount(() => chart?.destroy())
 </script>
 

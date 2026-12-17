@@ -14,6 +14,17 @@ offline-first, on the Firebase free (Spark) plan.
 - CSV and JSON export; CSV import (`date, odometer, litres, amount` required; `full_tank, missed_previous,
   station, fuel_type, notes` optional; dates as YYYY-MM-DD).
 
+## Phase 2a: service log
+
+- Log each service or repair: odometer, date, type (scheduled service, repair, other), the parts and jobs
+  (part, what was done: replaced, checked, adjusted, cleaned, topped up, repaired; optional cost), labour,
+  total paid, workshop and notes. Total follows parts + labour unless typed in.
+- Service tab: history of visits, and a parts view with the last time each part was replaced or worked on,
+  and km and days since.
+- Stats: running cost per km = fuel per km (full-tank method) + service per km (service spend over all km
+  on record); monthly fuel and service spend; repair share of service spend.
+- Service CSV export (one row per visit, parts in one cell); JSON export holds fills and services.
+
 ## Stack
 
 | Part | Choice |
@@ -23,8 +34,8 @@ offline-first, on the Firebase free (Spark) plan.
 | Sign-in | Firebase Auth, Google |
 | Hosting | Firebase Hosting (`dist/`) |
 
-Data lives at `users/{uid}/vehicles/{id}` and `users/{uid}/fuel_entries/{id}` (each entry carries
-`vehicleId`). `firestore.rules` lets a signed-in user read and write only their own documents, and
+Data lives at `users/{uid}/vehicles/{id}`, `users/{uid}/fuel_entries/{id}` and `users/{uid}/services/{id}`
+(each record carries `vehicleId`). `firestore.rules` lets a signed-in user read and write only their own documents, and
 checks field types.
 
 ## Development

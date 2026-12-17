@@ -86,3 +86,18 @@ export function fromCsv(text) {
   })
   return { entries, errors }
 }
+
+export const SERVICE_COLUMNS = ['date', 'odometer', 'category', 'workshop', 'parts', 'labour', 'total', 'notes']
+
+// One row per service visit; the parts go in one cell as "Part (Action) ₹cost; ...".
+export function servicesToCsv(services) {
+  const parts = (items) =>
+    (items ?? [])
+      .filter((i) => i.part?.trim())
+      .map((i) => `${i.part.trim()} (${i.action})${Number(i.cost) ? ` ₹${Number(i.cost)}` : ''}`)
+      .join('; ')
+  const rows = services.map((s) =>
+    [s.date, s.odometer, s.category, s.workshop, parts(s.items), s.labour || 0, s.total, s.notes].map(escape).join(','),
+  )
+  return [SERVICE_COLUMNS.join(','), ...rows].join('\n') + '\n'
+}

@@ -1,8 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { state, vehicle, sortedEntries, updateVehicle, importEntries } from '../lib/store.js'
+import { state, vehicle, sortedEntries, sortedServices, updateVehicle, importEntries } from '../lib/store.js'
 import { logOut } from '../lib/firebase.js'
-import { toCsv, fromCsv, COLUMNS } from '../lib/csv.js'
+import { toCsv, fromCsv, COLUMNS, servicesToCsv } from '../lib/csv.js'
 import { isoDate } from '../lib/fuel.js'
 
 const name = ref('')
@@ -24,9 +24,10 @@ function download(filename, text, type) {
   URL.revokeObjectURL(url)
 }
 const stamp = () => `ride-ledger-${isoDate()}`
-const exportCsv = () => download(`${stamp()}.csv`, toCsv(sortedEntries.value), 'text/csv')
+const exportCsv = () => download(`${stamp()}-fuel.csv`, toCsv(sortedEntries.value), 'text/csv')
+const exportServiceCsv = () => download(`${stamp()}-service.csv`, servicesToCsv(sortedServices.value), 'text/csv')
 const exportJson = () =>
-  download(`${stamp()}.json`, JSON.stringify({ vehicle: vehicle.value, entries: sortedEntries.value }, null, 2), 'application/json')
+  download(`${stamp()}.json`, JSON.stringify({ vehicle: vehicle.value, entries: sortedEntries.value, services: sortedServices.value }, null, 2), 'application/json')
 
 const importMsg = ref('')
 async function onImport(ev) {
@@ -62,13 +63,15 @@ async function copyUid() {
 
     <h3>Your data</h3>
     <div class="panel">
-      <p class="note">{{ state.entries.length }} fill(s). Export a copy now and then: it's your backup outside Firebase.</p>
-      <div class="actions">
-        <button type="button" @click="exportCsv">Export CSV</button>
+      <p class="note">{{ state.entries.length }} fill(s), {{ state.services.length }} service(s). Export a copy now and then:
+        it's your backup outside Firebase.</p>
+      <div class="actions wrap">
+        <button type="button" @click="exportCsv">Fuel CSV</button>
+        <button type="button" @click="exportServiceCsv">Service CSV</button>
         <button type="button" @click="exportJson">Export JSON</button>
       </div>
       <label class="file-btn">
-        Import CSV
+        Import fuel CSV
         <input type="file" accept=".csv,text/csv" @change="onImport" />
       </label>
       <p class="note">Columns: <code>{{ COLUMNS.join(', ') }}</code>. Only date, odometer, litres and amount are required;

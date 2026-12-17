@@ -7,6 +7,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { collection, doc, onSnapshot, query, setDoc, updateDoc, deleteDoc, where, writeBatch } from 'firebase/firestore'
 import { auth, db } from './firebase.js'
 import { computeSegments, summarize, monthly, byStation, kmplByEntry, sortEntries } from './fuel.js'
+import { partHistory, serviceSummary, runningCost, currentOdometer, sortServices } from './service.js'
 
 export const DEFAULT_VEHICLE = { name: 'Bullet 350', tankCapacity: 13 }
 const ACTIVE_KEY = 'ride-ledger.activeVehicle'
@@ -19,6 +20,8 @@ export const state = reactive({
   activeVehicleId: localStorage.getItem(ACTIVE_KEY),
   entries: [],
   entriesLoaded: false,
+  services: [],
+  servicesLoaded: false,
   pendingWrites: false,
   online: navigator.onLine,
   error: '',
@@ -36,9 +39,15 @@ export const kmplMap = computed(() => kmplByEntry(segments.value))
 export const summary = computed(() => summarize(state.entries, segments.value))
 export const months = computed(() => monthly(state.entries))
 export const stations = computed(() => byStation(segments.value))
+export const sortedServices = computed(() => sortServices(state.services))
+export const odometerNow = computed(() => currentOdometer(state.entries, state.services))
+export const parts = computed(() => partHistory(state.services, odometerNow.value))
+export const serviceStats = computed(() => serviceSummary(state.services))
+export const running = computed(() => runningCost(state.entries, state.services, summary.value.costPerKm))
 
 let unsubVehicles = null
 let unsubEntries = null
+let unsubServices = null
 let watchedVehicleId = null
 
 const userCol = (name) => collection(db, 'users', state.user.uid, name)
@@ -56,9 +65,11 @@ onAuthStateChanged(auth, (user) => {
   state.authReady = true
   unsubVehicles?.()
   unsubEntries?.()
+  unsubServices?.()
   state.vehicles = []
   state.entries = []
-  state.vehiclesLoaded = state.entriesLoaded = false
+  state.services = []
+  state.vehiclesLoaded = state.entriesLoaded = state.servicesLoaded = false
   watchedVehicleId = null
   if (user) watchVehicles()
 })
@@ -82,16 +93,32 @@ function watchVehicles() {
   )
 }
 
+let pendingFills = false
+let pendingServices = false
+
 function watchEntries(vehicleId) {
   unsubEntries?.()
+  unsubServices?.()
   watchedVehicleId = vehicleId
-  state.entriesLoaded = false
+  state.entriesLoaded = state.servicesLoaded = false
+  unsubServices = onSnapshot(
+    query(userCol('services'), where('vehicleId', '==', vehicleId)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      state.services = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      pendingServices = snap.metadata.hasPendingWrites
+      state.pendingWrites = pendingFills || pendingServices
+      state.servicesLoaded = true
+    },
+    reportError,
+  )
   unsubEntries = onSnapshot(
     query(userCol('fuel_entries'), where('vehicleId', '==', vehicleId)),
     { includeMetadataChanges: true },
     (snap) => {
       state.entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      state.pendingWrites = snap.metadata.hasPendingWrites
+      pendingFills = snap.metadata.hasPendingWrites
+      state.pendingWrites = pendingFills || pendingServices
       state.entriesLoaded = true
     },
     reportError,
@@ -154,4 +181,37 @@ export function importEntries(entries) {
     }
     batch.commit().catch(reportError)
   }
+}
+
+function cleanService(svc) {
+  const items = (svc.items ?? [])
+    .filter((i) => (i.part ?? '').trim())
+    .slice(0, 30)
+    .map((i) => ({ part: i.part.trim().slice(0, 60), action: String(i.action ?? 'Replaced').slice(0, 20), cost: Number(i.cost) || 0 }))
+  return {
+    vehicleId: svc.vehicleId ?? vehicle.value.id,
+    date: svc.date,
+    odometer: Number(svc.odometer),
+    category: svc.category,
+    workshop: (svc.workshop ?? '').trim().slice(0, 80),
+    items,
+    labour: Number(svc.labour) || 0,
+    total: Number(svc.total) || 0,
+    notes: (svc.notes ?? '').trim().slice(0, 500),
+  }
+}
+
+export function saveService(svc) {
+  const now = Date.now()
+  if (svc.id) {
+    updateDoc(doc(userCol('services'), svc.id), { ...cleanService(svc), updatedAt: now }).catch(reportError)
+    return svc.id
+  }
+  const ref = doc(userCol('services'))
+  setDoc(ref, { ...cleanService(svc), createdAt: now, updatedAt: now }).catch(reportError)
+  return ref.id
+}
+
+export function deleteService(id) {
+  deleteDoc(doc(userCol('services'), id)).catch(reportError)
 }
